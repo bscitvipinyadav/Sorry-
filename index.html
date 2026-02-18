@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Mission for Forgiveness!</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background-color: #ffdca8; /* Warm cheese/wood color */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            text-align: center;
+            user-select: none;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+        }
+
+        h1 {
+            color: #ff6b6b;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #555;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: transform 0.2s;
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        /* Game Board Styles */
+        #game-board {
+            display: none;
+            width: 100%;
+            height: 400px;
+            background-color: #ffeaa7;
+            border: 4px solid #d35400;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            cursor: crosshair;
+        }
+
+        .sprite {
+            position: absolute;
+            font-size: 40px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: translate(-50%, -50%); /* Centers emoji on coordinates */
+        }
+
+        #jerry {
+            transition: top 0.2s ease-out, left 0.2s ease-out; /* Smooth running */
+            z-index: 3;
+        }
+
+        #tom {
+            z-index: 2;
+        }
+
+        #cheese {
+            z-index: 1;
+            font-size: 35px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translate(-50%, -50%) scale(1); }
+            to { transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        /* Apology Screen Styles */
+        #apology-screen {
+            display: none;
+        }
+
+        .emoji-big {
+            font-size: 4rem;
+            margin: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container" id="intro-screen">
+        <div class="emoji-big">🐱🐭</div>
+        <h1>I know you're mad...</h1>
+        <p>But before you block me forever, let's play a game! <br><br>
+        You are <strong>Jerry 🐭</strong>. Tap or click anywhere on the board to run. Grab the <strong>Cheese 🧀</strong> to reveal my message, but DO NOT let <strong>Tom 🐱</strong> catch you!</p>
+        <button onclick="startGame()">Start Game</button>
+    </div>
+
+    <div id="game-board">
+        <div id="tom" class="sprite">🐱</div>
+        <div id="jerry" class="sprite">🐭</div>
+        <div id="cheese" class="sprite">🧀</div>
+    </div>
+
+    <div class="container" id="apology-screen">
+        <div class="emoji-big">🫂💖</div>
+        <h1>You got the cheese!</h1>
+        <p>Just like Tom and Jerry, we might fight, annoy each other, and drive each other crazy... but at the end of the day, I can't live without you!</p>
+        <p>I am SO incredibly sorry for what I did. You are my bestie, and I hate it when we fight. Please forgive me?</p>
+        <button onclick="forgiveMe()">I Forgive You!</button>
+    </div>
+
+    <script>
+        // Game Variables
+        let gameActive = false;
+        const tom = document.getElementById('tom');
+        const jerry = document.getElementById('jerry');
+        const cheese = document.getElementById('cheese');
+        const board = document.getElementById('game-board');
+
+        let tomX = 30, tomY = 30;
+        let jerryX = 0, jerryY = 0;
+        let cheeseX = 0, cheeseY = 0;
+        let tomSpeed = 2.0;
+
+        // Initialize Game
+        function startGame() {
+            document.getElementById('intro-screen').style.display = 'none';
+            board.style.display = 'block';
+            
+            // Set starting positions
+            const boardWidth = board.clientWidth;
+            const boardHeight = board.clientHeight;
+
+            jerryX = boardWidth - 40;
+            jerryY = boardHeight - 40;
+            
+            cheeseX = boardWidth / 2;
+            cheeseY = boardHeight / 2;
+
+            tomX = 30;
+            tomY = 30;
+
+            updateSprite(jerry, jerryX, jerryY);
+            updateSprite(cheese, cheeseX, cheeseY);
+            updateSprite(tom, tomX, tomY);
+
+            gameActive = true;
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Move Jerry where the user clicks/taps
+        board.addEventListener('pointerdown', (e) => {
+            if (!gameActive) return;
+            const rect = board.getBoundingClientRect();
+            jerryX = e.clientX - rect.left;
+            jerryY = e.clientY - rect.top;
+            updateSprite(jerry, jerryX, jerryY);
+        });
+
+        // The main game loop
+        function gameLoop() {
+            if (!gameActive) return;
+
+            // 1. Move Tom towards Jerry
+            let dx = jerryX - tomX;
+            let dy = jerryY - tomY;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > 0) {
+                tomX += (dx / distance) * tomSpeed;
+                tomY += (dy / distance) * tomSpeed;
+            }
+            updateSprite(tom, tomX, tomY);
+
+            // 2. Check if Tom caught Jerry
+            if (distance < 30) {
+                gameActive = false;
+                alert("Oh no! Tom caught you! Besties don't give up, try again!");
+                startGame(); // Reset game
+                return;
+            }
+
+            // 3. Check if Jerry got the Cheese
+            let cheeseDx = cheeseX - jerryX;
+            let cheeseDy = cheeseY - jerryY;
+            let cheeseDistance = Math.sqrt(cheeseDx * cheeseDx + cheeseDy * cheeseDy);
+
+            if (cheeseDistance < 40) {
+                gameActive = false;
+                showApology();
+                return;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateSprite(element, x, y) {
+            element.style.left = x + 'px';
+            element.style.top = y + 'px';
+        }
+
+        function showApology() {
+            board.style.display = 'none';
+            document.getElementById('apology-screen').style.display = 'block';
+        }
+
+        function forgiveMe() {
+            document.getElementById('apology-screen').innerHTML = `
+                <div class="emoji-big">🎉🍕🥳</div>
+                <h1 style="color: #4CAF50;">YAY! BESTIES FOREVER!</h1>
+                <p>Thank you for forgiving me! I promise to make it up to you. Next time we hang out, the food is on me!<br>by Vipin Yadav</p>
+            `;
+            createConfetti();
+        }
+
+        // Fun Confetti Effect for the end
+        function createConfetti() {
+            for(let i=0; i<40; i++) {
+                let confetti = document.createElement('div');
+                confetti.innerHTML = ['✨', '💖', '🎉', '🧀'][Math.floor(Math.random() * 4)];
+                confetti.style.position = 'absolute';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = -20 + 'px';
+                confetti.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                confetti.style.transition = 'top 3s linear, opacity 3s linear';
+                confetti.style.zIndex = 100;
+                document.body.appendChild(confetti);
+
+                setTimeout(() => {
+                    confetti.style.top = '100vh';
+                    confetti.style.opacity = '0';
+                }, 50);
+            }
+        }
+    </script>
+</body>
+</html>
